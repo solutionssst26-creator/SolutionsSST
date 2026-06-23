@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma Electoral CSST — Elite Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0a1628;
+            --gold: #c9922a;
+            --gold-light: #e8a93a;
+            --cream: #fdfcf9;
+            --border: #dcdde1;
+            --success: #27ae60;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', sans-serif; background-color: #f0f2f5; color: var(--navy); padding: 40px 20px; }
+
+        .app-container {
+            max-width: 1400px;
+            margin: auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(10,22,40,0.1);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .header { background: var(--navy); color: white; padding: 40px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-family: 'Playfair Display', serif; font-size: 28px; letter-spacing: -0.5px; }
+        .header span { color: var(--gold); }
+
+        #logoBox { width: 180px; height: 80px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; }
+        #logoBox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .controls { padding: 30px 40px; background: var(--cream); border-bottom: 1px solid var(--border); display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
+        .field { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
+        .field label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--gold); letter-spacing: 1px; }
+        .field input { padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+
+        .btn { padding: 14px 28px; border-radius: 6px; border: none; font-weight: 700; text-transform: uppercase; font-size: 12px; cursor: pointer; transition: 0.3s; }
+        .btn-gold { background: var(--gold); color: var(--navy); }
+        .btn-gold:hover { background: var(--gold-light); transform: translateY(-2px); }
+
+        .content-area { padding: 40px; }
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 20px; }
+        th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid var(--navy); color: var(--navy); text-transform: uppercase; }
+        td { padding: 8px 10px; border-bottom: 1px solid #eee; line-height: 1.3; }
+        
+        .check-td { text-align: center; width: 50px; }
+        .check-td input { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; -webkit-print-color-adjust: exact; }
+
+        #ganttWrapper { margin-top: 30px; border: 1px solid var(--border); display: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .gantt-table { width: 100%; min-width: max-content; border-collapse: collapse; table-layout: fixed; }
+        .month-head { background: var(--navy); color: var(--gold); font-size: 10px; font-weight: 700; text-transform: uppercase; text-align: center; height: 25px; border: 1px solid #1e3a5f; padding: 0 5px; }
+        .day-head { border: 1px solid #eee; font-size: 9px; text-align: center; height: 20px; background: #fdfcf9; font-weight: 700; padding: 0 !important; white-space: nowrap; min-width: 14px; letter-spacing: -0.3px; }
+        .day-name { border: 1px solid #eee; font-size: 8px; text-align: center; height: 16px; background: #f0f0f0; font-weight: 700; color: #555; padding: 0 !important; white-space: nowrap; min-width: 14px; }
+        .bar-cell { height: 22px; border: 0.5px solid #f2f2f2; position: relative; min-width: 14px; padding: 0 !important; }
+        .bar { position: absolute; height: 60%; top: 20%; background: var(--gold) !important; border-radius: 2px; z-index: 2; -webkit-print-color-adjust: exact; }
+        .bar.eleccion { background: var(--navy) !important; }
+        .weekend { background: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
+
+        .summary-box { background: var(--navy); color: white; padding: 12px; text-align: center; font-weight: 700; border-radius: 6px; margin-bottom: 20px; text-transform: uppercase; font-size: 12px; }
+        
+        .nota-profesional { margin-top: 25px; padding: 20px; background: #fff9eb; border-left: 5px solid var(--gold); color: var(--navy); font-size: 11px; line-height: 1.6; }
+        .nota-profesional h4 { text-transform: uppercase; margin-bottom: 10px; color: var(--navy); font-size: 12px; border-bottom: 1px solid #eec; padding-bottom: 5px; }
+        .nota-item { margin-bottom: 8px; }
+
+        @media print {
+            @page { size: A4 landscape; margin: 0.8cm; }
+            body { background: white; padding: 0; margin: 0; }
+            .no-print { display: none !important; }
+            .header { display: none !important; }
+            #printHeader { display: block !important; }
+            #logoBox { display: none !important; }
+            .app-container { border: none; box-shadow: none; width: 100%; }
+            #tableSection { page-break-after: always; width: 100%; }
+            .check-td { display: table-cell !important; visibility: visible !important; }
+            .check-td input { display: inline-block !important; appearance: auto !important; -webkit-appearance: checkbox !important; }
+            
+            /* --- AQUÍ ES DONDE LO COLOCAS --- */
+            #ganttWrapper { display: block !important; page-break-before: always; width: 100%; transform: scale(0.92); transform-origin: top left; }
+            .gantt-table { min-width: 100% !important; } 
+            /* --------------------------------- */
+            
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+
+        /* =========================================
+           SOLUCIÓN PARA CELULARES (RESPONSIVE)
+           ========================================= */
+        
+        /* Contenedor para hacer las tablas deslizables */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 20px;
+        }
+
+        /* Hacer que el contenedor del Gantt también sea deslizable */
+        #ganttWrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Reglas específicas para pantallas de celular */
+        /* =========================================
+           LOGIN SCREEN
+           ========================================= */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: var(--navy);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        #loginOverlay.hidden { display: none; }
+
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+        .login-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        .login-logo span { color: var(--gold); }
+        .login-sub {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #999;
+            margin-bottom: 32px;
+        }
+        .login-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gold);
+            text-align: left;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .login-input {
+            width: 100%;
+            padding: 13px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: 'DM Sans', sans-serif;
+            outline: none;
+            transition: border 0.2s;
+            margin-bottom: 14px;
+            color: var(--navy);
+        }
+        .login-input:focus { border-color: var(--gold); }
+        .login-input.pin-field {
+            letter-spacing: 6px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--gold);
+            color: var(--navy);
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .login-btn:hover { background: var(--gold-light); transform: translateY(-1px); }
+        .login-error {
+            font-size: 12px;
+            color: #e74c3c;
+            margin-top: 10px;
+            min-height: 18px;
+            font-weight: 600;
+        }
+        .login-badge {
+            margin-top: 28px;
+            font-size: 10px;
+            color: rgba(255,255,255,0.35);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* ========= FIN LOGIN ========= */
+
+        @media screen and (max-width: 768px) {
+            body { 
+                padding: 10px; 
+            }
+            
+            .header { 
+                flex-direction: column; 
+                text-align: center; 
+                gap: 20px; 
+                padding: 20px; 
+            }
+            
+            .header h1 { 
+                font-size: 22px; 
+            }
+            
+            .controls { 
+                flex-direction: column; 
+                align-items: stretch; 
+                padding: 20px; 
+            }
+            
+            .field { 
+                width: 100%; 
+            }
+            
+            .content-area { 
+                padding: 20px; 
+            }
+            
+            .btn { 
+                width: 100%; 
+                margin-top: 10px; 
+            }
+
+            /* Evitar que las celdas de la tabla se compriman demasiado */
+            th, td {
+                min-width: 120px;
+            }
+            
+            .check-td {
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============ LOGIN OVERLAY ============ -->
+<div id="loginOverlay">
+    <div class="login-card">
+        <div class="login-logo">Solutions <span>SST</span></div>
+        <div class="login-sub">Acceso al Sistema CSST</div>
+
+        <label class="login-label" for="loginField">Correo o usuario</label>
+        <input
+            class="login-input"
+            id="loginField"
+            type="text"
+            placeholder="Ingresa tu correo"
+            autocomplete="off"
+            onkeydown="if(event.key==='Enter') checkNextField()"
+        >
+
+        <div id="passwordWrap" style="display:none;">
+            <label class="login-label" for="pinInput">Contraseña</label>
+            <input
+                class="login-input"
+                id="pinInput"
+                type="password"
+                maxlength="20"
+                placeholder="Contraseña"
+                autocomplete="current-password"
+                onkeydown="if(event.key==='Enter') doLogin()"
+            >
+        </div>
+
+        <button class="login-btn" id="loginBtn" onclick="checkNextField()">Continuar →</button>
+        <div class="login-error" id="loginError"></div>
+    </div>
+    <div class="login-badge">🔒 Solutions SST © 2026</div>
+</div>
+<!-- ======================================= -->
+
+<div class="app-container">
+    <div class="header">
+        <div>
+            <h1>Cronograma Electoral <span>CSST 2026</span></h1>
+            <p style="font-size: 12px; opacity: 0.7; font-weight: 300;">Visualización Técnica y Normativa</p>
+        </div>
+        <div id="logoBox" onclick="document.getElementById('fLogo').click()"><span>CARGAR LOGO</span></div>
+        <input type="file" id="fLogo" style="display:none" onchange="loadLogo(event)">
+    </div>
+
+    <!-- HEADER SOLO PARA IMPRESIÓN -->
+    <div id="printHeader" style="display:none;">
+        <div style="background:var(--navy);color:white;padding:20px 30px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+                <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:900;" id="printTitle">Cronograma Electoral <span style="color:var(--gold);">CSST 2026</span></div>
+                <div id="printEmpresaName" style="font-size:14px;font-weight:700;margin-top:4px;color:var(--gold);"></div>
+            </div>
+            <div id="printLogoWrap" style="width:140px;height:60px;display:flex;align-items:center;justify-content:flex-end;"></div>
+        </div>
+    </div>
+
+    <div class="controls no-print">
+        <div class="field"><label>Empresa</label><input type="text" id="empresaName" value="NOMBRE DE LA EMPRESA"></div>
+        <div class="field"><label>Fecha Convocatoria</label><input type="date" id="dateStart"></div>
+        <div class="field"><label>Inscripción (3-7 días lab.)</label><input type="number" id="inscDays" value="3" min="3" max="7"></div>
+        <div class="field"><label>Resolución Impug. (1-3 días háb.)</label><input type="number" id="resImpDays" value="3" min="1" max="3"></div>
+        <button class="btn btn-gold" onclick="run()">Generar Reporte</button>
+    </div>
+
+    <div id="displayArea" class="content-area" style="display:none;">
+        <div id="tableSection">
+            <div id="summary" class="summary-box"></div>
+            
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 22%;">Fase del Proceso</th>
+                            <th style="width: 14%;">Inicio / Fin</th>
+                            <th style="width: 5%;">Días</th>
+                            <th style="width: 32%;">¿Qué hacer? (Paso a paso)</th>
+                            <th style="width: 12%;">Responsable</th>
+                            <th style="width: 12%;">Ref. Legal</th>
+                            <th class="check-td">OK</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            
+            <div class="nota-profesional">
+                <h4>Notas Técnicas para la Optimización del Proceso</h4>
+                <div class="nota-item"><strong>1. Instalación del Comité:</strong> Conforme a la normativa, la instalación debe realizarse dentro de los diez (10) días hábiles siguientes a la proclamación de los resultados. Sin embargo, este es un plazo máximo; por tanto, la instalación puede ejecutarse de forma inmediata (inclusive al día siguiente) tras haberse resuelto las impugnaciones, agilizando el inicio de funciones del CSST.</div>
+                <div class="nota-item"><strong>2. Inscripción de Candidatos:</strong> Se recomienda un periodo mínimo de 3 días laborales y un máximo de 7, dependiendo de la magnitud de la empresa y la dispersión geográfica. El objetivo es garantizar el principio de participación, permitiendo que todos los interesados tengan el tiempo suficiente para formalizar su postulación.</div>
+                <div class="nota-item"><strong>3. Resolución de Impugnaciones:</strong> El marco legal otorga a la Junta Electoral un plazo máximo de 3 días hábiles para resolver cualquier cuestionamiento. Este plazo es facultativo; la Junta puede sesionar y emitir su resolución mediante acta el mismo día de recibida la impugnación, evitando dilataciones innecesarias en el cronograma.</div>
+                <div style="margin-top:10px; border-top: 1px solid #eec; padding-top: 5px;"><strong>Conclusión:</strong> Reducir estos tiempos, siempre que se garantice el debido proceso y la transparencia, es una buena práctica de gestión SSOMA para evitar la extensión injustificada de las elecciones.</div>
+            </div>
+        </div>
+        <div id="ganttWrapper"><div id="ganttBody"></div></div>
+        <button class="btn btn-gold no-print" style="margin-top:40px; width:100%;" onclick="window.print()">🖨️ IMPRIMIR REPORTE (HOJAS SEPARADAS)</button>
+    </div>
+</div>
+
+<script>
+    // ============ LOGIN ============
+    const ADMIN_USER = "admin";
+    const ADMIN_PASS = "1234";
+    const SESSION_KEY = "sst_auth_v1";
+    let isAdminFlow = false;
+    let userEmailTemp = "";
+
+    function checkSession() {
+        const ok = sessionStorage.getItem(SESSION_KEY);
+        if (ok) showApp(ok);
+    }
+
+    function checkNextField() {
+        const field = document.getElementById('loginField').value.trim();
+        const err   = document.getElementById('loginError');
+        err.textContent = '';
+
+        if (!field) {
+            err.textContent = 'Ingresa tu correo o usuario.';
+            return;
+        }
+
+        // Flujo Administrador
+        if (field.toLowerCase() === ADMIN_USER) {
+            isAdminFlow = true;
+            mostrarCampoClave();
+            return;
+        }
+
+        // Flujo Cliente - Validar formato de correo
+        const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRe.test(field)) {
+            err.textContent = 'Correo no válido. Ej: nombre@empresa.com';
+            return;
+        }
+        
+        // Guardar correo y pedir la contraseña
+        userEmailTemp = field;
+        mostrarCampoClave();
+    }
+
+    function mostrarCampoClave() {
+        document.getElementById('passwordWrap').style.display = 'block';
+        document.getElementById('loginField').readOnly = true;
+        document.getElementById('loginBtn').textContent = 'Ingresar →';
+        document.getElementById('loginBtn').onclick = doLogin;
+        document.getElementById('pinInput').focus();
+    }
+
+    function doLogin() {
+        const clave = document.getElementById('pinInput').value.trim();
+        const err   = document.getElementById('loginError');
+        err.textContent = '';
+        
+        const btn = document.getElementById('loginBtn');
+        btn.textContent = 'Validando...';
+        btn.disabled = true;
+
+        if (isAdminFlow) {
+            if (clave === ADMIN_PASS) {
+                sessionStorage.setItem(SESSION_KEY, 'admin');
+                showApp('admin');
+            } else {
+                mostrarError('Contraseña incorrecta.');
+                restaurarBoton();
+            }
+            return;
+        }
+
+        const scriptURL = "https://script.google.com/macros/s/AKfycbyU9_YZCiLjODRdD_CbpTlYoBOalSlDee-Qe_k6NMPJlkELgqmE4xJqAHBDumMRwXHK/exec"; 
+        
+        // Nueva comunicación moderna vía FETCH para evitar errores en móviles
+        fetch(`${scriptURL}?correo=${encodeURIComponent(userEmailTemp)}&clave=${encodeURIComponent(clave)}`)
+        .then(response => response.json())
+        .then(resultado => {
+            if (resultado.success === true) {
+                sessionStorage.setItem(SESSION_KEY, 'user:' + userEmailTemp);
+                showApp('user:' + userEmailTemp);
+            } else {
+                mostrarError("❌ Acceso denegado: Credenciales incorrectas.");
+                restaurarBoton();
+            }
+        })
+        .catch(error => {
+            mostrarError("❌ Error de red. Reintenta.");
+            restaurarBoton();
+        });
+    }
+
+        // 3. Creamos una etiqueta <script> en lugar de usar fetch()
+        const urlConDatos = `${scriptURL}?correo=${encodeURIComponent(userEmailTemp)}&clave=${encodeURIComponent(clave)}&callback=${callbackName}`;
+        
+        const script = document.createElement('script');
+        script.src = urlConDatos;
+        script.id = callbackName;
+        
+        // 4. Qué hacer si no hay internet
+        script.onerror = function() {
+            mostrarError("❌ Error de red.");
+            restaurarBoton();
+            delete window[callbackName];
+            script.remove();
+        };
+
+        // 5. Insertamos el script en la página (Esto dispara la consulta al servidor)
+        document.body.appendChild(script);
+    }
+
+    function mostrarError(mensaje) {
+        const err = document.getElementById('loginError');
+        err.textContent = mensaje;
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+        setTimeout(() => { err.textContent = ''; }, 4000);
+    }
+    
+    function restaurarBoton() {
+        const btn = document.getElementById('loginBtn');
+        btn.textContent = 'Ingresar →';
+        btn.disabled = false;
+    }
+
+    function showApp(role) {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('displayArea').style.display = 'block';
+    }
+
+    checkSession();
+    // ================================
+
+    const holidays = ["01-01", "05-01", "06-29", "07-28", "07-29", "08-30", "10-08", "11-01", "12-08", "12-09", "12-25"];
+    const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    function loadLogo(e) {
+        const r = new FileReader();
+        r.onload = () => { document.getElementById('logoBox').innerHTML = `<img src="${r.result}">`; };
+        r.readAsDataURL(e.target.files[0]);
+    }
+
+    function isWork(d) { return d.getDay() !== 0 && !holidays.includes(`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`); }
+    function isHabil(d) { return d.getDay() !== 0 && d.getDay() !== 6 && !holidays.includes(`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`); }
+
+    function addWorkDays(d, n) { 
+        let c = 0, r = new Date(d); 
+        while(c < n) { r.setDate(r.getDate() + 1); if(isWork(r)) c++; } 
+        return r; 
+    }
+    
+    function addH(d, n) { 
+        let c = 0, r = new Date(d); 
+        while(c < n) { r.setDate(r.getDate() + 1); if(isHabil(r)) c++; } 
+        return r; 
+    }
+
+    let hts = [];
+    function run() {
+        const startVal = document.getElementById('dateStart').value;
+        if(!startVal) return alert("Seleccione fecha");
+        const insc = parseInt(document.getElementById('inscDays').value);
+        const resImp = parseInt(document.getElementById('resImpDays').value);
+        
+        let instDays = 4;
+        if(resImp === 2) instDays = 5;
+        if(resImp === 1) instDays = 6;
+        
+        let p = new Date(startVal + 'T00:00:00');
+        if(!isWork(p)) p.setDate(p.getDate() + 1);
+        const fReal = new Date(p);
+        const tb = document.getElementById('tableBody');
+        tb.innerHTML = ""; hts = [];
+
+        const config = [
+            { n: "1. CONVOCATORIA A ELECCIONES", d: 1, t: "C", q: "Redactar carta de convocatoria, firmarla por la Gerencia y difundirla.", r: "Gerencia Gral", l: "Art. 31 Ley 29783" },
+            { n: "2. Instalación de la Junta Electoral (JE)", d: 1, t: "L", q: "Reunir a la JE, elegir cargos y oficializar inicio de funciones.", r: "Junta Electoral", l: "Num 6.b RM 245" },
+            { n: "3. Inicio de Inscripción de Candidatos", d: insc, t: "L", q: "Entregar formatos de postulación en blanco a los interesados.", r: "Junta Electoral", l: "Art. 47 DS 005" },
+            { n: "4. Verificación y cierre de Inscripción", d: 1, t: "L", q: "Recibir fichas, verificar requisitos legales y levantar acta.", r: "Junta Electoral", l: "Art. 49 DS 005" },
+            { n: "5. Publicación 1: Candidatos Inscritos", d: 1, t: "L", q: "Publicar en el mural la lista provisional de postulantes.", r: "Junta Electoral", l: "Num 5.d RM 245" },
+            { n: "6. Recepción de Tachas", d: 3, t: "H", q: "Habilitar canal para que los trabajadores presenten objeciones.", r: "Junta Electoral", l: "Num 6.k RM 245" },
+            { n: "7. Resolución de Tachas", d: 1, t: "H", q: "Evaluar las tachas y resolver mediante acta.", r: "Junta Electoral", l: "Num 6.k RM 245" },
+            { n: "8. Publicación 2: Lista Final de Aptos", d: 1, t: "H", q: "Publicar la lista definitiva de candidatos aptos.", r: "Junta Electoral", l: "Num 5.d RM 245" },
+            { n: "9. Designación de Personeros", d: 5, t: "H", q: "Candidatos facultados designan sus personeros ante la JE.", r: "Candidatos", l: "Num 6.e RM 245" },
+            { n: "10. Realización de Campaña Electoral", d: 5, t: "H", q: "Presentación de propuestas. Suspender proselitismo 24h antes.", r: "Candidatos", l: "--" },
+            { n: "11. DÍA DE LA ELECCIÓN", d: 1, t: "H", q: "Sufragio, escrutinio y levantamiento de acta de sufragio.", r: "Junta Electoral", l: "Art. 31 Ley 29783" },
+            { n: "12. Resultados preliminares", d: 0, t: "H", q: "Comunicación de resultados iniciales tras el escrutinio.", r: "Junta Electoral", l: "Num 6.g RM 245" },
+            { n: "13. Presentación de Impugnaciones", d: 3, t: "H", q: "Periodo legal de 3 días hábiles para quejas fundamentadas.", r: "Trabajadores", l: "Num 6.k RM 245" },
+            { n: "14. Resolución de Impugnaciones", d: resImp, t: "H", q: "Plazo máximo según el marco legal vigente (RM 245-2021-TR).", r: "Junta Electoral", l: "Num 6.k RM 245" },
+            { n: "15. Instalación Comité", d: instDays, t: "H", q: "Instalación oficial del Comité tras cumplir plazos legales.", r: "Electos", l: "Num. 8 RM 245" }
+        ];
+
+        config.forEach((e, idx) => {
+            let s = new Date(p);
+            if((e.t === "L" || e.t === "H") && !isWork(s)) { while(!isWork(s)) s.setDate(s.getDate()+1); }
+            let f;
+            if(idx === 11) { s = new Date(hts[10].i); f = new Date(hts[10].f); }
+            else { 
+                if(e.t === "H") f = addH(s, e.d-1);
+                else if(e.t === "L") f = addWorkDays(s, e.d-1);
+                else f = new Date(s.getTime() + (e.d > 0 ? e.d-1 : 0)*86400000); 
+            }
+            const dc = Math.ceil((f-s)/86400000) + (e.d===0?0:1);
+            hts.push({ n: e.n, i: s, f: f, id: idx, t: e.t });
+            tb.innerHTML += `<tr><td><strong>${e.n}</strong></td><td>${s.toLocaleDateString()} - ${f.toLocaleDateString()}</td><td style="text-align:center">${dc}</td><td>${e.q}</td><td>${e.r}</td><td>${e.l}</td><td class="check-td"><input type="checkbox"></td></tr>`;
+            p = new Date(f); p.setDate(p.getDate()+1);
+            if(e.t === "H") while(!isHabil(p)) p.setDate(p.getDate()+1);
+            else if(e.t === "L") while(!isWork(p)) p.setDate(p.getDate()+1);
+        });
+
+        const total = Math.ceil((hts[hts.length-1].f - fReal)/86400000) + 1;
+        document.getElementById('summary').innerText = `DURACIÓN ESTIMADA: ${total} DÍAS CALENDARIO`;
+        document.getElementById('displayArea').style.display = "block";
+        // Actualizar header de impresión
+        document.getElementById('printEmpresaName').textContent = document.getElementById('empresaName').value || '';
+        const logoImg = document.querySelector('#logoBox img');
+        const printLogoWrap = document.getElementById('printLogoWrap');
+        if (logoImg) {
+            printLogoWrap.innerHTML = '<img src="' + logoImg.src + '" style="max-width:140px;max-height:60px;object-fit:contain;">';
+        } else {
+            printLogoWrap.innerHTML = '';
+        }
+        buildGantt();
+    }
+
+    function buildGantt() {
+        const dayLetters = ["D","L","M","X","J","V","S"];
+        const box = document.getElementById('ganttBody');
+        const s = hts[0].i, e = hts[hts.length-1].f;
+        const diff = Math.ceil((e-s)/86400000) + 3;
+        let mH = "", dNameH = "", dH = "", currM = -1, mSpan = 0;
+        for(let i=0; i<diff; i++) {
+            let d = new Date(s); d.setDate(d.getDate()+i);
+            if(d.getMonth() !== currM) {
+                if(currM !== -1) mH = mH.replace(`ID_${currM}`, `colspan="${mSpan}"`);
+                currM = d.getMonth(); mSpan = 0;
+                mH += `<td class="month-head" ID_${currM}>${monthNames[currM]}</td>`;
+            }
+            mSpan++;
+            const isWknd = !isWork(d);
+            dNameH += `<td class="day-name ${isWknd?'weekend':''}">${dayLetters[d.getDay()]}</td>`;
+            dH += `<td class="day-head ${isWknd?'weekend':''}">${d.getDate()}</td>`;
+        }
+        mH = mH.replace(`ID_${currM}`, `colspan="${mSpan}"`);
+        let r = "";
+        hts.forEach((ht, idx) => {
+            r += `<tr><td style="width:160px; font-size:8px; font-weight:700; padding:5px; border:1px solid #eee;">${ht.n}</td>`;
+            for(let i = 0; i < diff; i++) {
+                let dc = new Date(s); dc.setDate(dc.getDate()+i);
+                let fill = (dc >= ht.i && dc <= ht.f);
+                if(ht.t === "H" && !isHabil(dc)) fill = false;
+                if(ht.t === "L" && !isWork(dc)) fill = false;
+                r += `<td class="bar-cell">${fill?`<div class="bar ${idx===10?'eleccion':''}" style="width:100%; left:0;"></div>`:''}</td>`;
+            }
+            r += `</tr>`;
+        });
+        box.innerHTML = `<table class="gantt-table"><thead><tr><th style="width:160px; background:var(--navy);"></th>${mH}</tr><tr><th style="width:160px; background:#f0f0f0;"></th>${dNameH}</tr><tr><th style="width:160px; background:#f8f9fa;"></th>${dH}</tr></thead><tbody>${r}</tbody></table>`;
+        document.getElementById('ganttWrapper').style.display = "block";
+    }
+</script>
+</body>
+</html>
